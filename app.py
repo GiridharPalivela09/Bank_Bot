@@ -1,21 +1,31 @@
-from wsgiref.simple_server import make_server
 import os
+import subprocess
+import sys
 
 
-def app(environ, start_response):
-    status = "200 OK"
-    headers = [("Content-Type", "text/plain; charset=utf-8")]
-    body = (
-        "Bank Bot is ready. \n"
-        "The main Streamlit app is defined in BotUI.py. \n"
-        "Run locally with: streamlit run BotUI.py"
-    ).encode("utf-8")
-    start_response(status, headers)
-    return [body]
+def main():
+    port = int(os.environ.get("PORT", "8501"))
+    cmd = [
+        sys.executable,
+        "-m",
+        "streamlit",
+        "run",
+        "BotUI.py",
+        "--server.headless",
+        "true",
+        "--server.address",
+        "0.0.0.0",
+        "--server.port",
+        str(port),
+    ]
+    print(f"Starting Streamlit app on port {port}")
+    process = subprocess.Popen(cmd, cwd=os.path.dirname(os.path.abspath(__file__)), env=os.environ.copy())
+    try:
+        process.wait()
+    except KeyboardInterrupt:
+        process.terminate()
+        process.wait()
 
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 8000))
-    with make_server("0.0.0.0", port, app) as httpd:
-        print(f"Serving on port {port}")
-        httpd.serve_forever()
+    main()
